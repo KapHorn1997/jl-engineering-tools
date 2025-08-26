@@ -1,0 +1,542 @@
+<!doctype html>
+<html lang="da">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>JL Engineering Digitale Drejeskive</title>
+  <style>
+    :root{--bg:#0b1320;--card:#121a2b;--muted:#9fb3c8;--text:#e8f0f7;--accent:#23c483;--accent-2:#43a3ff;--danger:#ff6b6b;--shadow:0 10px 30px rgba(0,0,0,.35);--radius:18px}
+    html,body{height:100%}
+    body{margin:0;background:radial-gradient(1200px 600px at 10% -10%, #15213a 0%, #0b1320 55%, #0a101d 100%);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Cantarell,Noto Sans,Arial,"Apple Color Emoji","Segoe UI Emoji"}
+    .wrap{max-width:1100px;margin:24px auto;padding:24px}
+    header{display:flex;align-items:center;gap:16px;margin-bottom:18px}
+    header h1{font-size:1.6rem;letter-spacing:.3px;margin:0}
+    header .badge{font-size:.8rem;color:#0b1320;background:linear-gradient(135deg,var(--accent),#36d39a);padding:6px 10px;border-radius:999px;font-weight:600}
+    .grid{display:grid;grid-template-columns:1.1fr 1fr;gap:18px}
+    header .logo{height: 50px;   /* justér til fx 28–40px efter smag */width: auto;display: block;}
+    @media (max-width:980px){.grid{grid-template-columns:1fr}}
+    .card{background:linear-gradient(180deg, rgba(255,255,255,.018), transparent 40%), var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px}
+    .card h2{margin:0 0 10px;font-size:1.1rem;color:#d7e5f5}
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .row-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+    @media (max-width:700px){.row,.row-3{grid-template-columns:1fr}}
+    label{font-size:.9rem;color:var(--muted)}
+    input,select{width:100%;padding:12px 12px;border-radius:12px;background:#0c172a;color:var(--text);border:1px solid #1f2a40;outline:none}
+    #dpLInp,#v {max-width: 140px;   /* eller fx 120px afhængigt af hvad du synes */}
+    input[readonly]{opacity:.8}
+    .hint{font-size:.8rem;color:var(--muted)}
+    .muted{color:var(--muted)}
+    .out{font-size:1rem;display:grid;gap:8px}
+    .kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+    @media (max-width:800px){.kpi{grid-template-columns:1fr 1fr}}
+    .kpi .box{background:#0c172a;border:1px solid #1f2a40;border-radius:14px;padding:12px}
+    .kpi .box h3{margin:0 0 6px;font-size:.95rem;color:#cfe5ff}
+    .kpi .box .num{font-size:1.35rem;font-weight:800}
+    .ok{color:var(--accent)}.warn{color:var(--danger)}
+    footer{margin-top:18px;font-size:.8rem;color:var(--muted)}
+    .hr{height:1px;background:#1f2a40;margin:12px 0}
+    .pill{display:inline-flex;gap:8px;background:#0c172a;border:1px solid #1f2a40;border-radius:999px;padding:6px}
+    .pill button{background:transparent;border:0;color:var(--text);padding:6px 10px;border-radius:999px;cursor:pointer}
+    .pill button.active{background:linear-gradient(135deg,var(--accent),#36d39a);color:#082016;font-weight:700}
+    .mono{font-family: ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono","Courier New",monospace}
+    .formula{font-family: ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono","Courier New",monospace;white-space:nowrap}
+    .assump li{margin:4px 0}
+    /* Toggle-knap til mellemregninger */
+    .toggle {
+    display:inline-flex; align-items:center; gap:8px;
+    background:#0c172a; border:1px solid #1f2a40; color:var(--text);
+    padding:8px 12px; border-radius:999px; cursor:pointer; font-weight:600;
+    }
+    .toggle[aria-pressed="true"]{
+    background:linear-gradient(135deg,var(--accent),#36d39a);
+    color:#082016;
+    }
+    .hidden { display:none !important; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>JL Engineering Digitale Dimensioneringsværktøj til ventilationskanaler</h1>
+      <a href="https://jl-eng.dk" target="_blank" rel="noopener">
+        <img class="logo" src="https://jl-eng.dk/wp-content/uploads/jl-eng-logo.png" alt="JL Engineering logo" loading="lazy" />
+        </a>
+    </header>
+
+    <div class="grid">
+      <!-- Inputs -->
+      <section class="card">
+        <h2>Indtastning</h2>
+        <div class="row">
+          <div>
+            <label for="ductShape">Kanaltype</label>
+            <select id="ductShape">
+              <option value="round">Rund</option>
+              <option value="rect">Rektangulær</option>
+            </select>
+          </div>
+          <div>
+            <label for="dpLInp">Tryktab (Pa/m) – valgfrit</label>
+            <input id="dpLInp" type="number" step="any" placeholder="fx 1.2" />
+            <div class="hint">Hvis angivet og Q er kendt, dimensioneres så Δp/L ≈ dette.</div>
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:8px">
+          <div>
+            <label for="channelClass">Kanalkategori (til hastighedsinterval)</label>
+            <select id="channelClass">
+              <option value="room">Til rum (2–4 m/s)</option>
+              <option value="between">Mellem rum (4–6 m/s)</option>
+              <option value="main">Hovedkanal (6–8 m/s)</option>
+            </select>
+          </div>
+          <div>
+            <label for="v">Lufthastighed (m/s)</label>
+            <input id="v" type="number" step="any" placeholder="fx 4.5" />
+            <div class="hint" id="vHint">Typisk 2–10 m/s</div>
+          </div>
+        </div>
+
+        <div class="row-3" style="margin-top:8px">
+          <div>
+            <label for="q">Luftmængde</label>
+            <div class="row" style="gap:8px">
+              <input id="q" type="number" step="any" placeholder="fx 300" />
+              <select id="qUnit">
+                <option value="lps">l/s</option>
+                <option value="m3s">m³/s</option>
+                <option value="m3h" selected>m³/h</option>
+              </select>
+            </div>
+          </div>
+          <div id="roundBlock">
+            <label for="d">Diameter (mm)</label>
+            <input id="d" type="number" step="any" placeholder="fx 200" />
+          </div>
+          <div></div>
+        </div>
+
+        <div id="rectBlock" class="row" style="display:none;margin-top:8px">
+          <div>
+            <label for="a">Bredde a (mm)</label>
+            <input id="a" type="number" step="any" placeholder="fx 200" />
+          </div>
+          <div>
+            <label for="b">Højde b (mm)</label>
+            <input id="b" type="number" step="any" placeholder="fx 100" />
+          </div>
+          <div>
+            <label for="ratio">Forhold a:b</label>
+            <input id="ratio" type="number" step="any" value="2" />
+            <div class="hint">Bruges når dimensioner beregnes ud fra areal</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Outputs -->
+      <section class="card">
+        <h2>Resultater</h2>
+        <div class="kpi">
+          <div class="box"><h3>Luftmængde</h3><div class="num" id="kpiQ">–</div><div class="hint" id="kpiQ2"></div></div>
+          <div class="box"><h3>Hastighed</h3><div class="num" id="kpiV">–</div><div class="hint" id="kpiV2"></div></div>
+          <div class="box"><h3>Dimensioner</h3><div class="num" id="kpiD">–</div><div class="hint" id="kpiD2"></div><div class="hint" id="kpiD3"></div></div>
+        </div>
+        <div class="hr"></div>
+        <div class="out">
+          <div>Tværsnitsareal A: <b id="area">–</b></div>
+          <div>Reynolds-tal Re: <b id="re">–</b></div>
+          <div>Friktionsfaktor f: <b id="ff">–</b></div>
+          <div>Tryktab pr. meter Δp/L: <b id="dpL">–</b> <span class="hint" id="dpLNote"></span></div>
+          <div id="advice" class="hint"></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Knap til at vise/skjule mellemregninger -->
+    <div style="margin:12px 0">
+        <button
+            id="toggleSteps"
+            class="toggle"
+            type="button"
+            data-target="stepsSection"
+            data-key="showSteps_v1"
+            data-show="Vis mellemregninger"
+            data-hide="Skjul mellemregninger"
+            aria-controls="stepsSection"
+            aria-pressed="false"
+        >
+            Vis mellemregninger
+        </button>
+    </div>
+
+
+    <section id="stepsSection" class="card hidden" style="margin-top:16px">
+        <h2>Mellemregninger</h2>
+      <div class="pill" style="margin-bottom:10px">
+        <button id="tabRound" class="active" onclick="showTab('round')">Cirkulær</button>
+        <button id="tabRect" onclick="showTab('rect')">Rektangulær</button>
+      </div>
+      <div id="tabRoundPane">
+        <div class="out mono">
+          <div>Q = v·A = <b id="s_r_Q">–</b></div>
+          <div>A = π·d²/4 = <b id="s_r_A">–</b></div>
+          <div>v = Q/A = <b id="s_r_v">–</b></div>
+          <div>Re = v·d/ν = <b id="s_r_Re">–</b></div>
+          <div>f (Colebrook–White) = <b id="s_r_f">–</b></div>
+          <div>Δp/L = f·ρ·v²/(2·d) = <b id="s_r_dpL">–</b></div>
+          <div>Nærmeste STANDARD OVER: <b id="s_r_over">–</b></div>
+        </div>
+      </div>
+      <div id="tabRectPane" style="display:none">
+        <div class="out mono">
+          <div>Q = v·A = <b id="s_x_Q">–</b></div>
+          <div>A = a·b, d<sub>h</sub> = 2ab/(a+b) ⇒ <b id="s_x_A">–</b></div>
+          <div>v = Q/A = <b id="s_x_v">–</b></div>
+          <div>Re = v·d<sub>h</sub>/ν = <b id="s_x_Re">–</b></div>
+          <div>f (Colebrook–White) = <b id="s_x_f">–</b></div>
+          <div>Δp/L = f·ρ·v²/(2·d<sub>h</sub>) = <b id="s_x_dpL">–</b></div>
+          <div>Afrundet op (hele mm): <b id="s_x_over">–</b></div>
+        </div>
+      </div>
+    </section>
+
+    <div style="margin:12px 0">
+        <button
+            id="toggleAssump"
+            class="toggle"
+            type="button"
+            data-target="assumpSection"
+            data-key="showAssump_v1"
+            data-show="Vis forudsætninger"
+            data-hide="Skjul forudsætninger"
+            aria-controls="assumpSection"
+            aria-pressed="false"
+        >
+            Vis forudsætninger
+        </button>
+    </div>
+
+    <section id="assumpSection" class="card hidden" style="margin-top:16px">
+      <h2>Forudsætninger & formler</h2>
+      <ul class="assump">
+        <li>Luft ved 20 °C: densitet ρ = 1,205 kg/m³, kinematisk viskositet ν = 15,1·10⁻⁶ m²/s.</li>
+        <li>Relativ råhed (galvaniseret stål): ε = 0,15 mm.</li>
+        <li>Volumenstrøm: <span class="formula">Q = v·A</span>.</li>
+        <li>Cirkulær kanal: <span class="formula">A = π·d²/4</span>.</li>
+        <li>Rektangulær kanal: <span class="formula">A = a·b</span>, hydraulisk diameter <span class="formula">d<sub>h</sub> = 2ab/(a+b)</span>.</li>
+        <li>Reynolds-tal: <span class="formula">Re = v·d/ν</span> (brug d<sub>h</sub> for rektangulær).</li>
+        <li>Darcy–Weisbach: <span class="formula">Δp/L = f · ρ · v² / (2·d)</span> (brug d<sub>h</sub> for rektangulær).</li>
+        <li>Friktionsfaktor f: Colebrook–White implicit form, initieret med Haaland-approksimation.</li>
+        <li>Kilder: standard lærebøger i strømningslære (Darcy–Weisbach, Colebrook–White, Haaland).</li>
+      </ul>
+    </section>
+  </div>
+
+  <script>
+    const $ = (id)=>document.getElementById(id);
+
+    const inputs = ["ductShape","q","qUnit","v","d","a","b","ratio","dpLInp","channelClass"];    
+    inputs.forEach(id=>$(id)?.addEventListener('input', update));
+    $("ductShape").addEventListener('change', ()=>{
+      const rect = $("ductShape").value === 'rect';
+      $("rectBlock").style.display = rect? 'grid':'none';
+      $("roundBlock").style.display = rect? 'none':'block';
+      showTab(rect? 'rect' : 'round');
+      update();
+    });
+
+    function showTab(which){
+      const isRound = which==='round';
+      $("tabRound").classList.toggle('active', isRound);
+      $("tabRect").classList.toggle('active', !isRound);
+      $("tabRoundPane").style.display = isRound? 'block':'none';
+      $("tabRectPane").style.display = isRound? 'none':'block';
+    }
+
+    function toM3s(val, unit){
+      if(!isFinite(val)) return NaN;
+      if(unit==='lps') return val/1000;     // L/s -> m³/s
+      if(unit==='m3h') return val/3600;     // m³/h -> m³/s
+      return val;                           // m³/s -> m³/s
+    }
+    function fromM3sTo(val, unit){
+      if(!isFinite(val)) return NaN;
+      if(unit==='lps') return val*1000;     // m³/s -> L/s
+      if(unit==='m3h') return val*3600;     // m³/s -> m³/h
+      return val;                           // m³/s -> m³/s
+    }
+    const pi = Math.PI;
+
+    // === Standard Ø-serie og helpers ===
+    const STD_ROUND = [63,80,100,125,160,200,250,315,400,500,630,800,1000,1200,1400,1600];
+    function ceilStdDiameterMin(d_mm, min_mm=63){
+      // find mindste standard Ø >= max(d_mm, min_mm)
+      const need = Math.max(d_mm, min_mm);
+      for (const s of STD_ROUND){ if(s >= need) return s; }
+      return STD_ROUND[STD_ROUND.length-1];
+    }
+
+    // === Standard rektangulære sider og helpers (NYT) ===
+    const STD_RECT = [100,150,200,250,300,400,500,600,800,1000,1200,1400,1600,1800,2000];
+    function ceilStdSide(s_mm){
+      for (const s of STD_RECT){ if (s >= s_mm) return s; }
+      return STD_RECT[STD_RECT.length-1];
+    }
+
+    // === Konstanter ===
+    const RHO = 1.205;           // kg/m3
+    const NU  = 15.1e-6;         // m^2/s kinematisk viskositet
+    const EPS = 0.15/1000;       // m (0.15 mm)
+
+    // Colebrook–White (Darcy) med Haaland-start og fastpunkt-iteration
+    function frictionFactor(Re, relRough){
+      if(!isFinite(Re) || Re<=0) return NaN;
+      if(Re < 2300) return 64/Re; // laminar
+      let f = 0.25 / Math.pow(Math.log10(relRough/3.7 + 5.74/Math.pow(Re,0.9)), 2); // Haaland start
+      for(let i=0;i<25;i++){
+        const rhs  = -2*Math.log10(relRough/3.7 + 2.51/(Re*Math.sqrt(f)));
+        const fNew = 1/(rhs*rhs);
+        if(Math.abs(fNew - f) < 1e-10) { f = fNew; break; }
+        f = fNew;
+      }
+      return f;
+    }
+
+    function fmt(n, d=2){
+      if(!isFinite(n)) return '–';
+      return Number(n).toLocaleString('da-DK',{maximumFractionDigits:d});
+    }
+    const ceilMM = (m)=> isFinite(m) ? Math.ceil(m) : NaN; // mm → mm (ceil)
+
+    // Hjælpefunktioner for dimensionering mod mål-dpL
+    function dpL_from(Q, d){
+      if(!(isFinite(Q)&&isFinite(d))) return NaN;
+      const A = pi*d*d/4;
+      const v = Q/A;
+      const Re = v*d/NU;
+      const f  = frictionFactor(Re, EPS/d);
+      return f * (RHO * v*v / (2*d));
+    }
+    function solveDiameterFor(Q, targetDpL){
+      let lo=0.04, hi=1.2; // 40 mm .. 1200 mm
+      for(let i=0;i<60;i++){
+        const mid = 0.5*(lo+hi);
+        const val = dpL_from(Q, mid);
+        if(!isFinite(val)) break;
+        if(val>targetDpL) lo = mid; else hi = mid; // mindre d -> større dpL
+      }
+      return 0.5*(lo+hi);
+    }
+    function solveAreaForRect(Q, targetDpL, ratio){
+      const r = (!isFinite(ratio) || ratio<=0) ? 1 : ratio;
+      let loA = 1e-4, hiA = 2.0; // m^2
+      const calc = (A)=>{
+        const a = Math.sqrt(A*r);
+        const b = a/r;
+        const d_h = (2*a*b)/(a+b);
+        const v = Q/A;
+        const Re = v*d_h/NU;
+        const f  = frictionFactor(Re, EPS/d_h);
+        return f * (RHO * v*v / (2*d_h));
+      };
+      for(let i=0;i<60;i++){
+        const midA = 0.5*(loA+hiA);
+        const val = calc(midA);
+        if(val>targetDpL) loA = midA; else hiA = midA; // større A -> mindre dpL
+      }
+      return 0.5*(loA+hiA);
+    }
+
+    function classRange(){
+      const cls = $("channelClass").value;
+      if(cls==='room') return {lo:2, hi:4, label:'Til rum (2–4 m/s)'};
+      if(cls==='between') return {lo:4, hi:6, label:'Mellem rum (4–6 m/s)'};
+      return {lo:6, hi:8, label:'Hovedkanal (6–8 m/s)'};
+    }
+
+    function showKpisAndSteps(shape, state, haveDp, dpLTarget){
+      let {Q,v,A,d,a,b,Re,f,dpL} = state;
+      const range = classRange();
+
+      // KPI: Q
+      $("kpiQ").textContent = isFinite(Q)? `${fmt(fromM3sTo(Q,'m3h'))} m³/h`:'–';
+      $("kpiQ2").textContent= isFinite(Q)? `${fmt(fromM3sTo(Q,'lps'))} l/s`:'';
+
+      // KPI: v + interval status
+      $("kpiV").textContent = isFinite(v)? `${fmt(v)} m/s`:'–';
+      if(isFinite(v)){
+        const ok = (v>=range.lo && v<=range.hi);
+        const over = v>range.hi;
+        const under = v<range.lo;
+        $("kpiV2").innerHTML = ok
+          ? `<span class="ok">Inden for valgt interval: ${range.label}</span>`
+          : over
+            ? `<span class="warn">Over intervallet for ${range.label} – overvej større kanal</span>`
+            : `<span class="muted">Under intervallet for ${range.label}</span>`;
+      } else $("kpiV2").textContent='';
+
+      // KPI: dimensioner (viste værdier afrundes op til hele mm)
+      if(shape==='round'){
+      const d_mm   = isFinite(d) ? d*1000 : NaN;
+      const stdOver = isFinite(d_mm) ? ceilStdDiameterMin(d_mm, 63) : NaN; // ← flyttet op
+      const d_mm_up = ceilMM(d_mm);
+
+      $("kpiD").textContent  = isFinite(stdOver) ? `Ø${stdOver}` : '–';
+      $("kpiD2").textContent = isFinite(d_mm_up) ? `Beregnet (afrundet): ${d_mm_up} mm` : '';
+      $("kpiD3").textContent = '';
+      } else {
+        const a_mm = isFinite(a) ? a*1000 : NaN;
+        const b_mm = isFinite(b) ? b*1000 : NaN;
+
+        const aStd = isFinite(a_mm) ? ceilStdSide(a_mm) : NaN; // ← flyttet op
+        const bStd = isFinite(b_mm) ? ceilStdSide(b_mm) : NaN; // ← flyttet op
+
+        const a_up = ceilMM(a_mm);
+        const b_up = ceilMM(b_mm);
+
+        $("kpiD").textContent  = (isFinite(aStd) && isFinite(bStd))
+          ? `${aStd} × ${bStd} mm`
+          : '–';
+
+        $("kpiD2").textContent = isFinite(d) ? `Hydr. diameter (afrundet ej): ${fmt(d*1000)} mm` : '';
+
+        $("kpiD3").textContent = (isFinite(a_up) && isFinite(b_up))
+          ? `Beregnet (afrundet): ${a_up} × ${b_up} mm`
+          : '';
+      }
+
+      if(!isFinite(A) && isFinite(Q) && isFinite(v)) A = Q/v;
+      $("area").textContent=isFinite(A)?`${fmt(A)} m² (${fmt(A*1e4)} cm²)`:'–';
+      $("re").textContent=isFinite(Re)?fmt(Re,0):'–';
+      $("ff").textContent=isFinite(f)?fmt(f,4):'–';
+      $("dpL").textContent=isFinite(dpL)?`${fmt(dpL)} Pa/m`:'–';
+      $("dpLNote").textContent = haveDp && isFinite(dpLTarget)? ` (mål: ${fmt(dpLTarget)} Pa/m)` : '';
+
+      // Steps (tabs)
+      // Round
+      $("s_r_Q").textContent   = (isFinite(Q)&&isFinite(v)&&isFinite(A))? `${fmt(Q)} = ${fmt(v)}·${fmt(A)} (m³/s)` : '–';
+      $("s_r_A").textContent   = isFinite(d)? `${fmt(pi*d*d/4)} (m²)` : '–';
+      $("s_r_v").textContent   = (isFinite(Q)&&isFinite(A))? `${fmt(Q)}/${fmt(A)} = ${fmt(Q/A)} (m/s)` : '–';
+      $("s_r_Re").textContent  = isFinite(Re)? `${fmt(Re,0)}` : '–';
+      $("s_r_f").textContent   = isFinite(f)? `${fmt(f,4)}` : '–';
+      $("s_r_dpL").textContent = isFinite(dpL)? `${fmt(dpL)} Pa/m` : '–';
+      const overR = isFinite(d)? ceilStdDiameterMin(d*1000, 122) : NaN;
+      $("s_r_over").textContent = isFinite(overR)? `Ø${overR} mm` : '–';
+
+      // Rect
+      $("s_x_Q").textContent   = (isFinite(Q)&&isFinite(v)&&isFinite(A))? `${fmt(Q)} = ${fmt(v)}·${fmt(A)} (m³/s)` : '–';
+      $("s_x_A").textContent   = (isFinite(a)&&isFinite(b)&&isFinite(d))? `${fmt(a*1000)}·${fmt(b*1000)} mm, d_h=${fmt(d*1000)} mm` : '–';
+      $("s_x_v").textContent   = (isFinite(Q)&&isFinite(A))? `${fmt(Q)}/${fmt(A)} = ${fmt(Q/A)} (m/s)` : '–';
+      $("s_x_Re").textContent  = isFinite(Re)? `${fmt(Re,0)}` : '–';
+      $("s_x_f").textContent   = isFinite(f)? `${fmt(f,4)}` : '–';
+      $("s_x_dpL").textContent = isFinite(dpL)? `${fmt(dpL)} Pa/m` : '–';
+      const aStd2 = isFinite(a)? ceilStdSide(a*1000) : NaN;
+      const bStd2 = isFinite(b)? ceilStdSide(b*1000) : NaN;
+      $("s_x_over").textContent = (isFinite(aStd2)&&isFinite(bStd2))? `${aStd2} × ${bStd2} mm` : '–';
+
+      // Øvrigt råd + tryktabs-advarsel (tolerance 1e-5)
+      if (isFinite(Q) && isFinite(v) && isFinite(A)) {
+        const msg = [];
+        if (v > 10) msg.push('Høj hastighed → øget støj/tryktab');
+        if (v < 2)  msg.push('Lav hastighed → store kanaler');
+
+        const cls   = $("channelClass").value;        // 'room' | 'between' | 'main'
+        const limit = (cls === 'main') ? 0.6 : 0.5;   // 0,6 for hovedkanaler, 0,5 for fordelingskanaler
+        const dpForCheck = (isFinite(dpLTarget)) ? dpLTarget : dpL;
+
+        const tol = 1e-5; // 0,00001 Pa/m
+        if (isFinite(dpForCheck) && dpForCheck > (limit + tol)) {
+          const label = (cls === 'main') ? 'hovedkanaler' : 'fordelingskanaler';
+          msg.push(`<span class="warn">Δp/L = ${fmt(dpForCheck)} Pa/m er over anbefalet grænse (${limit} Pa/m) for ${label}</span>`);
+        }
+
+        $("advice").innerHTML = msg.join(' · ');
+      } else {
+        $("advice").innerHTML = '';
+      }
+
+      // Opdater hint under hastighedsfeltet
+      $("vHint").textContent = `Valgt interval: ${range.label}`;
+    }
+
+    function update(){
+      const shape = $("ductShape").value;
+      const qInp  = parseFloat($("q").value);
+      const qUnit = $("qUnit").value;
+      const vInp  = parseFloat($("v").value);
+      const dInp  = parseFloat($("d").value);
+      const aInp  = parseFloat($("a").value);
+      const bInp  = parseFloat($("b").value);
+      const ratio = parseFloat($("ratio").value||"1");
+      const dpLUser = parseFloat($("dpLInp").value);
+
+      let Q = isFinite(qInp) ? toM3s(qInp, qUnit) : NaN;
+      let v = vInp; let A = NaN; let d = NaN; let a = isFinite(aInp)? aInp/1000 : NaN; let b = isFinite(bInp)? bInp/1000 : NaN;
+      const haveDp = isFinite(dpLUser) && dpLUser>0;
+
+      if(shape==='round'){
+        if(haveDp && isFinite(Q)){
+          d = solveDiameterFor(Q, dpLUser); A = pi*d*d/4; v = Q/A;
+        } else if(isFinite(Q) && isFinite(v)){ A=Q/v; d=Math.sqrt(4*A/pi); }
+        else if(isFinite(Q) && isFinite(dInp)){ d=dInp/1000; A=pi*d*d/4; v=Q/A; }
+        else if(isFinite(v) && isFinite(dInp)){ d=dInp/1000; A=pi*d*d/4; Q=v*A; }
+      } else {
+        if(haveDp && isFinite(Q)){
+          const Aguess = solveAreaForRect(Q, dpLUser, ratio);
+          A = Aguess; const r = (!isFinite(ratio)||ratio<=0)?1:ratio;
+          a = Math.sqrt(A*r); b = a/r; d = 2*a*b/(a+b); v = Q/A;
+        } else if(isFinite(a) && isFinite(b)){
+          A=a*b; d=2*a*b/(a+b); if(isFinite(Q)&&!isFinite(v)) v=Q/A; else if(isFinite(v)&&!isFinite(Q)) Q=v*A; }
+        else if(isFinite(Q) && isFinite(v)){ A=Q/v; const r=(!isFinite(ratio)||ratio<=0)?1:ratio; a=Math.sqrt(A*r); b=a/r; d=2*a*b/(a+b); }
+      }
+
+      let Re=NaN,f=NaN,dpL=NaN;
+      if(isFinite(v) && isFinite(d)){
+        Re = v*d/NU; f = frictionFactor(Re, EPS/d); dpL = f*(RHO*v*v/(2*d));
+      }
+
+      showKpisAndSteps(shape,{Q,v,A,d,a,b,Re,f,dpL},haveDp,dpLUser);
+    }
+
+    // === Generisk vis/skjul-knap med hukommelse (localStorage) ===
+    window.addEventListener('DOMContentLoaded', function () {
+    // Find alle knapper der har et data-target
+    var buttons = document.querySelectorAll('button.toggle[data-target]');
+    if (!buttons.length) return;
+
+    buttons.forEach(function (btn) {
+        var targetId  = btn.getAttribute('data-target');
+        var storageKey= btn.getAttribute('data-key') || ('toggle_' + targetId);
+        var showText  = btn.getAttribute('data-show') || 'Vis';
+        var hideText  = btn.getAttribute('data-hide') || 'Skjul';
+        var sec       = document.getElementById(targetId);
+        if (!sec) return;
+
+        // Tilgængelighed
+        btn.setAttribute('aria-controls', targetId);
+
+        function setVisible(isVisible){
+        sec.classList.toggle('hidden', !isVisible);
+        btn.setAttribute('aria-pressed', String(isVisible));
+        btn.textContent = isVisible ? hideText : showText;
+        try { localStorage.setItem(storageKey, isVisible ? '1' : '0'); } catch(_) {}
+        }
+
+        // Starttilstand fra localStorage (default: skjult)
+        var show = false;
+        try { show = localStorage.getItem(storageKey) === '1'; } catch(_) {}
+        setVisible(show);
+
+        // Klik-handler
+        btn.addEventListener('click', function(){
+        var isHidden = sec.classList.contains('hidden');
+        setVisible(isHidden);
+        });
+    });
+    });
+
+    update();
+  </script>
+</body>
+</html>
